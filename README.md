@@ -72,7 +72,7 @@ added as implementation progresses.
 
 ## Author
 
-Your Name
+Vaishnavi Kataria
 
 ## License
 
