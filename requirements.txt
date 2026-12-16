@@ -13,3 +13,5 @@ ragas
 langfuse
 pytest
 httpx
+sentence-transformers
+groq
