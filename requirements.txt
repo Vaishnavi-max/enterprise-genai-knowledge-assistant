@@ -1,0 +1,15 @@
+streamlit
+fastapi
+uvicorn[standard]
+openai
+chromadb
+pymupdf
+python-docx
+pandas
+openpyxl
+python-dotenv
+pydantic-settings
+ragas
+langfuse
+pytest
+httpx

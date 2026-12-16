@@ -1,0 +1,36 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# Generated data and vector storage
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/chroma/
+*.db
+
+# Logs
+logs/
+*.log
+
+# Testing
+.coverage
+htmlcov/
+
+# OS
+.DS_Store
+Thumbs.db
