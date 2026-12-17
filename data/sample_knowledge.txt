@@ -1,0 +1,9 @@
+Enterprise Knowledge Assistant Test Document
+
+Acme Technologies was founded in 2015.
+The company headquarters are located in Bengaluru, India.
+The company provides enterprise software solutions.
+Its primary products include workflow automation and
+document management platforms.
+The company focuses on helping businesses improve
+operational efficiency through technology.

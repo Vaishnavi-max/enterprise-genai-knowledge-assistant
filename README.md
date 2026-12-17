@@ -24,6 +24,13 @@ The project is being developed as a practical demonstration of enterprise-orient
 - Document-level metadata and retrieval support
 - Groq API connectivity verified
 - Automated unit tests for ingestion, chunking, embeddings, and vector storage
+- Groq LLM integration
+- Retrieval-Augmented Generation (RAG) pipeline
+- Context-grounded prompt construction
+- Source metadata and citation references
+- Insufficient-information fallback
+- Citation reference validation
+- End-to-end document-to-answer integration testing
 
 ### Planned
 
@@ -57,13 +64,15 @@ The project is being developed as a practical demonstration of enterprise-orient
 
 ## Architecture
 
-### Current Implementation
-
-Document Upload → Text Extraction → Metadata Generation → Chunking → Embedding Generation → ChromaDB Storage → Semantic Retrieval
-
-### Target Architecture
-
-Document Upload → Extraction → Chunking → Embeddings → Vector Database → Retrieval → LLM → Grounded Answer + Source Citations
+Document Upload
+→ Text Extraction
+→ Chunking
+→ Embedding Generation
+→ ChromaDB Storage
+→ Semantic Retrieval
+→ Context Construction
+→ Groq LLM
+→ Answer with Source Citations
 
 ## Project Structure
 
@@ -166,9 +175,9 @@ The test suite covers document loading, chunking, embedding generation, and vect
 - [x] Embedding generation
 - [x] ChromaDB vector database integration
 - [x] Semantic similarity retrieval
-- [ ] End-to-end RAG pipeline
-- [ ] LLM integration with retrieval
-- [ ] Citation-grounded answers
+- [x] End-to-end RAG pipeline
+- [x] LLM integration with retrieval
+- [x] Citation-grounded answers
 - [ ] FastAPI REST API
 - [ ] Streamlit frontend
 - [ ] Automated RAG evaluation
