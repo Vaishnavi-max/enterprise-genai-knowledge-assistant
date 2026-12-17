@@ -1,4 +1,4 @@
-
+from dotenv import load_dotenv
 from dataclasses import dataclass
 from typing import Any
 
@@ -94,10 +94,14 @@ class RAGPipeline:
         )
 
 
+
 def create_rag_pipeline() -> RAGPipeline:
-    """Create a pipeline using the project's configured local components."""
+    """Create a pipeline using the project's configured components."""
 
     import os
+
+    # Load environment variables from the project .env file.
+    load_dotenv()
 
     embeddings = SentenceTransformerEmbeddings(
         model_name=os.getenv(

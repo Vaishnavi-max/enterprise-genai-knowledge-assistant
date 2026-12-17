@@ -6,9 +6,9 @@ An enterprise-oriented Generative AI knowledge assistant built with Python, sema
 
 The Enterprise GenAI Knowledge Assistant (EKA) is a document intelligence application designed to help users retrieve information from structured and unstructured documents using natural language.
 
-The system processes uploaded documents, extracts their content, generates semantic embeddings, and stores them in a vector database. The planned RAG pipeline will use relevant document context to generate grounded answers with source citations.
+The system processes uploaded documents, extracts their content, generates semantic embeddings, and stores them in a persistent vector database. Its RAG pipeline retrieves relevant document context and uses a Large Language Model (LLM) to generate context-grounded answers with source references.
 
-The project is being developed as a practical demonstration of enterprise-oriented GenAI application architecture.
+The project demonstrates practical enterprise-oriented GenAI application architecture, including document ingestion, semantic retrieval, LLM integration, API development, and automated testing.
 
 ## Key Features
 
@@ -22,27 +22,30 @@ The project is being developed as a practical demonstration of enterprise-orient
 - Persistent vector storage using ChromaDB
 - Semantic similarity search
 - Document-level metadata and retrieval support
-- Groq API connectivity verified
-- Automated unit tests for ingestion, chunking, embeddings, and vector storage
-- Groq LLM integration
+- Groq API integration
+- LLM provider abstraction
 - Retrieval-Augmented Generation (RAG) pipeline
 - Context-grounded prompt construction
 - Source metadata and citation references
 - Insufficient-information fallback
 - Citation reference validation
 - End-to-end document-to-answer integration testing
+- FastAPI REST API
+- Document upload, listing, and deletion endpoints
+- Natural-language question-answering endpoint
+- Health-check endpoint
+- Automated API tests using mocked RAG services
+- Automated test suite with 59 passing tests
 
 ### Planned
 
-- End-to-end Retrieval-Augmented Generation (RAG)
-- Context-grounded answers with source citations
-- LLM provider abstraction
-- FastAPI REST API
 - Streamlit interactive application
-- Automated RAG evaluation
+- Automated RAG evaluation using RAGAS
+- Retrieval and answer quality analysis
 - Prompt optimisation
-- Security guardrails
-- LLM observability
+- Additional security guardrails
+- Authentication and API rate limiting
+- LLM observability using Langfuse
 - Docker-based deployment
 
 ## Technology Stack
@@ -51,28 +54,64 @@ The project is being developed as a practical demonstration of enterprise-orient
 |---|---|
 | Programming Language | Python |
 | Backend API | FastAPI |
-| Frontend | Streamlit |
+| Frontend | Streamlit (planned) |
 | LLM Provider | Groq |
 | LLM Model | openai/gpt-oss-20b |
 | Embedding Model | Sentence Transformers - all-MiniLM-L6-v2 |
 | Vector Database | ChromaDB |
 | Document Processing | PyMuPDF, python-docx, Pandas, OpenPyXL |
-| Testing | Pytest |
+| API Server | Uvicorn |
+| Testing | Pytest, FastAPI TestClient |
 | Evaluation | RAGAS (planned) |
 | Observability | Langfuse (planned) |
 | Deployment | Docker (planned) |
 
 ## Architecture
 
+### Document ingestion and indexing
+
 Document Upload
+→ File Validation
 → Text Extraction
-→ Chunking
+→ Metadata Generation
+→ Text Chunking
 → Embedding Generation
 → ChromaDB Storage
+
+### Question answering using RAG
+
+User Question
+→ Query Embedding
 → Semantic Retrieval
 → Context Construction
 → Groq LLM
-→ Answer with Source Citations
+→ Citation Validation
+→ Grounded Answer with Source References
+
+## API Endpoints
+
+The FastAPI backend exposes the following REST endpoints:
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Check API health |
+| POST | `/documents/upload` | Upload and index a document |
+| GET | `/documents` | List indexed documents |
+| DELETE | `/documents/{document_id}` | Delete a document and its chunks |
+| POST | `/ask` | Ask a question using the RAG pipeline |
+
+### API documentation
+
+When the backend is running:
+
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
+
+### Supported upload formats
+
+PDF, DOCX, TXT, CSV, and XLSX.
+
+Maximum upload size: 10 MB.
 
 ## Project Structure
 
@@ -85,19 +124,33 @@ enterprise-knowledge-assistant/
 │   ├── loaders.py
 │   ├── chunking.py
 │   ├── embeddings.py
-│   └── vector_store.py
+│   ├── vector_store.py
+│   ├── llm.py
+│   ├── prompts.py
+│   ├── rag.py
+│   └── main.py
 │
 ├── data/
+│   └── sample_knowledge.txt
+│
 ├── docs/
+│
 ├── frontend/
+│
 ├── tests/
 │   ├── test_loaders.py
 │   ├── test_chunking.py
 │   ├── test_embeddings.py
-│   └── test_vector_store.py
+│   ├── test_vector_store.py
+│   ├── test_llm.py
+│   ├── test_prompts.py
+│   ├── test_rag.py
+│   ├── test_rag_integration.py
+│   └── test_api.py
 │
 ├── .env.example
 ├── .gitignore
+├── pytest.ini
 ├── requirements.txt
 └── README.md
 ```
@@ -132,7 +185,7 @@ Activate it on Windows:
 ### 3. Install dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 ### 4. Configure environment variables
@@ -158,13 +211,31 @@ COLLECTION_NAME=enterprise_knowledge
 
 **Important:** Keep your `.env` file private. Never commit API keys or credentials to GitHub.
 
-### 5. Run the tests
+### 5. Run the FastAPI backend
 
 ```bash
-pytest -v
+python -m uvicorn app.main:app --reload
 ```
 
-The test suite covers document loading, chunking, embedding generation, and vector storage.
+The API will be available at:
+
+`http://127.0.0.1:8000`
+
+Open the interactive API documentation:
+
+`http://127.0.0.1:8000/docs`
+
+### 6. Run the automated tests
+
+Run the complete test suite:
+
+```bash
+python -m pytest -v
+```
+
+The current test suite contains **59 passing tests**, covering document ingestion, chunking, embeddings, vector storage, LLM integration, RAG functionality, and API endpoints.
+
+The API tests use mocked RAG services. The separate RAG integration test exercises the actual model and Groq integration.
 
 ## Project Roadmap
 
@@ -176,18 +247,29 @@ The test suite covers document loading, chunking, embedding generation, and vect
 - [x] ChromaDB vector database integration
 - [x] Semantic similarity retrieval
 - [x] End-to-end RAG pipeline
-- [x] LLM integration with retrieval
+- [x] Groq LLM integration
 - [x] Citation-grounded answers
-- [ ] FastAPI REST API
+- [x] FastAPI REST API
 - [ ] Streamlit frontend
 - [ ] Automated RAG evaluation
-- [ ] Security guardrails
+- [ ] Retrieval quality analysis
+- [ ] Security guardrails and authentication
 - [ ] LLM observability
 - [ ] Docker deployment
 
+## Development Milestones
+
+| Version | Milestone | Status |
+|---|---|---|
+| v0.1.0 | Project foundation | Completed |
+| v0.2.0 | Document ingestion engine | Completed |
+| v0.3.0 | Embeddings and ChromaDB vector store | Completed |
+| v0.4.0 | RAG pipeline and Groq integration | Completed |
+| v0.5.0 | FastAPI backend | Implementation and testing completed; release pending |
+
 ## Development Approach
 
-The project is being developed incrementally through tested and version-controlled milestones.
+The project is developed incrementally through tested and version-controlled milestones.
 
 Each milestone follows this workflow:
 
@@ -195,17 +277,20 @@ Each milestone follows this workflow:
 2. Run and validate automated tests.
 3. Review and freeze the implementation.
 4. Commit and push changes to GitHub.
-5. Update project documentation and milestone tags.
+5. Update project documentation.
+6. Create and publish an annotated Git tag.
 
 ## Project Status
 
 **Status:** Active Development
 
-**Completed:** Milestones 1–3
+**Completed:** Milestones 1–5 implementation and testing.
 
-**Current Focus:** Building the Retrieval-Augmented Generation pipeline.
+**Latest validation:** 59 passing automated tests.
 
-This is a portfolio-oriented engineering project demonstrating practical GenAI application development. Features are being implemented and validated incrementally; production-grade security, scalability, and compliance are not yet claimed.
+**Current focus:** Completing the FastAPI milestone release and beginning Streamlit frontend development.
+
+This is a portfolio-oriented engineering project demonstrating practical GenAI application development. Production-grade security, scalability, authentication, and compliance are still under development and are not yet claimed.
 
 ## Author
 
