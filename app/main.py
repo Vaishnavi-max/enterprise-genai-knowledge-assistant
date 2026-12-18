@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.chunking import chunk_records
@@ -19,15 +20,21 @@ MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.rag_pipeline = create_rag_pipeline()
-    yield
+    """Initialize application resources and clean them up on shutdown."""
+
     app.state.rag_pipeline = None
+
+    try:
+        app.state.rag_pipeline = create_rag_pipeline()
+        yield
+    finally:
+        app.state.rag_pipeline = None
 
 
 app = FastAPI(
     title="Enterprise GenAI Knowledge Assistant",
     description="Document intelligence API powered by RAG.",
-    version="0.5.0",
+    version="0.8.0",
     lifespan=lifespan,
 )
 
@@ -67,11 +74,35 @@ class DocumentResponse(BaseModel):
 
 
 def get_pipeline():
-    return app.state.rag_pipeline
+    """Return the initialized RAG pipeline or report that it is unavailable."""
+
+    pipeline = getattr(app.state, "rag_pipeline", None)
+
+    if pipeline is None:
+        raise HTTPException(
+            status_code=503,
+            detail="The knowledge assistant is not ready. Please try again later.",
+        )
+
+    return pipeline
 
 
 @app.get("/health")
 def health_check():
+    """Report whether the application has initialized its RAG pipeline."""
+
+    pipeline = getattr(app.state, "rag_pipeline", None)
+
+    if pipeline is None:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unavailable",
+                "service": "Enterprise GenAI Knowledge Assistant",
+                "detail": "The RAG pipeline has not been initialized.",
+            },
+        )
+
     return {
         "status": "healthy",
         "service": "Enterprise GenAI Knowledge Assistant",
@@ -183,7 +214,8 @@ def list_documents():
     """List documents currently indexed in ChromaDB."""
 
     try:
-        collection = get_pipeline().vector_store.collection
+        pipeline = get_pipeline()
+        collection = pipeline.vector_store.collection
 
         results = collection.get(include=["metadatas"])
 
@@ -210,6 +242,9 @@ def list_documents():
 
         return list(documents.values())
 
+    except HTTPException:
+        raise
+
     except Exception as exc:
         raise HTTPException(
             status_code=500,
@@ -222,7 +257,9 @@ def delete_document(document_id: str):
     """Delete all indexed chunks belonging to a document."""
 
     try:
-        deleted_count = get_pipeline().vector_store.delete_document(
+        pipeline = get_pipeline()
+
+        deleted_count = pipeline.vector_store.delete_document(
             document_id
         )
 
@@ -253,13 +290,17 @@ def ask_question(request: QuestionRequest):
     """Ask a question using the indexed knowledge repository."""
 
     try:
-        result = get_pipeline().answer(request.question)
+        pipeline = get_pipeline()
+        result = pipeline.answer(request.question)
 
         return QuestionResponse(
             answer=result.answer,
             sources=result.sources,
             retrieved_chunks=result.retrieved_chunks,
         )
+
+    except HTTPException:
+        raise
 
     except ValueError as exc:
         raise HTTPException(

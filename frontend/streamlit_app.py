@@ -1,6 +1,10 @@
 
 import requests
 import streamlit as st
+from dotenv import load_dotenv
+
+# Load environment variables before importing the API client.
+load_dotenv()
 
 from frontend.api_client import (
     ask_question,
@@ -63,7 +67,7 @@ with st.sidebar:
         st.rerun()
 
     st.divider()
-    st.caption("Enterprise Knowledge Assistant | v0.6.0")
+    st.caption("Enterprise Knowledge Assistant | v0.8.0")
 
 
 # --------------------------------------------------
@@ -200,7 +204,7 @@ with tab_documents:
         for document in documents:
             document_id = document.get("document_id", "")
             file_name = document.get("file_name", "Unknown file")
-            chunk_count = document.get("chunk_count", 0)
+            chunk_count = document.get("chunks", 0)
 
             with st.container(border=True):
                 col1, col2 = st.columns([4, 1])

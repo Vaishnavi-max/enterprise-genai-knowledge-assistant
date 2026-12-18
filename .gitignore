@@ -5,8 +5,11 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+*.egg-info/
+build/
+dist/
 
-# Secrets
+# Secrets and environment files
 .env
 .env.*
 !.env.example
@@ -14,6 +17,9 @@ venv/
 # IDE
 .vscode/
 .idea/
+
+# Streamlit local configuration
+.streamlit/secrets.toml
 
 # Generated data and vector storage
 data/raw/*
@@ -26,9 +32,11 @@ data/chroma/
 # Evaluation checkpoints
 reports/*checkpoint*
 
-# Logs
+# Logs and temporary files
 logs/
 *.log
+*.tmp
+*.temp
 
 # Testing
 .coverage
@@ -37,3 +45,4 @@ htmlcov/
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
