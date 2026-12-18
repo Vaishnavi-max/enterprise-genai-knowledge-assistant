@@ -1,3 +1,4 @@
+
 streamlit
 fastapi
 uvicorn[standard]
@@ -16,5 +17,5 @@ httpx
 sentence-transformers
 groq
 python-multipart
-streamlit
 requests
+google-genai==3.11.1

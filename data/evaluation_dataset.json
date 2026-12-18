@@ -1,0 +1,93 @@
+
+[
+  {
+    "id": "eval_001",
+    "question": "When was Acme Technologies founded?",
+    "ground_truth": "Acme Technologies was founded in 2015.",
+    "reference_contexts": [
+      "Acme Technologies was founded in 2015."
+    ],
+    "answerable": true
+  },
+  {
+    "id": "eval_002",
+    "question": "Where is Acme Technologies headquartered?",
+    "ground_truth": "Acme Technologies is headquartered in Bengaluru, India.",
+    "reference_contexts": [
+      "The company headquarters are located in Bengaluru, India."
+    ],
+    "answerable": true
+  },
+  {
+    "id": "eval_003",
+    "question": "What does Acme Technologies provide?",
+    "ground_truth": "Acme Technologies provides enterprise software solutions.",
+    "reference_contexts": [
+      "The company provides enterprise software solutions."
+    ],
+    "answerable": true
+  },
+  {
+    "id": "eval_004",
+    "question": "What are the primary products of Acme Technologies?",
+    "ground_truth": "Its primary products include workflow automation and document management platforms.",
+    "reference_contexts": [
+      "Its primary products include workflow automation and document management platforms."
+    ],
+    "answerable": true
+  },
+  {
+    "id": "eval_005",
+    "question": "How does Acme Technologies help businesses?",
+    "ground_truth": "It helps businesses improve operational efficiency through technology.",
+    "reference_contexts": [
+      "The company focuses on helping businesses improve operational efficiency through technology."
+    ],
+    "answerable": true
+  },
+  {
+    "id": "eval_006",
+    "question": "Which city is Acme Technologies based in?",
+    "ground_truth": "Bengaluru.",
+    "reference_contexts": [
+      "The company headquarters are located in Bengaluru, India."
+    ],
+    "answerable": true
+  },
+  {
+    "id": "eval_007",
+    "question": "Does Acme Technologies offer document management software?",
+    "ground_truth": "Yes. Its primary products include document management platforms.",
+    "reference_contexts": [
+      "Its primary products include workflow automation and document management platforms."
+    ],
+    "answerable": true
+  },
+  {
+    "id": "eval_008",
+    "question": "Does Acme Technologies provide workflow automation?",
+    "ground_truth": "Yes. Its primary products include workflow automation platforms.",
+    "reference_contexts": [
+      "Its primary products include workflow automation and document management platforms."
+    ],
+    "answerable": true
+  },
+  {
+    "id": "eval_009",
+    "question": "Who is the CEO of Acme Technologies?",
+    "ground_truth": "The provided knowledge document does not specify the CEO of Acme Technologies.",
+    "reference_contexts": [
+      "The provided document contains no information about the company's CEO."
+    ],
+    "answerable": false
+  },
+  {
+    "id": "eval_010",
+    "question": "How many employees does Acme Technologies have?",
+    "ground_truth": "The provided knowledge document does not specify the employee count.",
+    "reference_contexts": [
+      "The provided document contains no information about the company's employee count."
+    ],
+    "answerable": false
+  }
+]

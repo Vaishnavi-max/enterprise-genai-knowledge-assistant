@@ -38,7 +38,14 @@ def test_mixed_valid_and_invalid_citations():
 
 
 def test_answer_without_citations():
-    assert validate_citations(
+    assert not validate_citations(
         "The company was founded in 2015.",
+        SOURCES,
+    )
+
+
+def test_malformed_unicode_citation():
+    assert not validate_citations(
+        "The company was founded in 2015 【S1】.",
         SOURCES,
     )

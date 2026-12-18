@@ -1,14 +1,17 @@
+
 from dotenv import load_dotenv
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
+import os
 
 from app.embeddings import SentenceTransformerEmbeddings
-from app.llm import LLMProvider, GroqProvider
+from app.llm import LLMProvider, create_llm_provider
 from app.prompts import (
-    SYSTEM_PROMPT, 
-    build_rag_prompt, 
+    SYSTEM_PROMPT,
+    build_rag_prompt,
+    normalize_citations,
     validate_citations,
-    )
+)
 from app.vector_store import ChromaVectorStore
 
 
@@ -23,6 +26,7 @@ class RAGResponse:
     answer: str
     sources: list[dict[str, Any]]
     retrieved_chunks: int
+    retrieved_contexts: list[str] = field(default_factory=list)
 
 
 class RAGPipeline:
@@ -65,6 +69,10 @@ class RAGPipeline:
                 retrieved_chunks=0,
             )
 
+        retrieved_contexts = [
+            chunk.text for chunk in chunks
+        ]
+
         prompt, sources = build_rag_prompt(
             question=question,
             chunks=chunks,
@@ -77,6 +85,9 @@ class RAGPipeline:
             temperature=0.2,
         )
 
+        # Normalize common citation bracket variants before validation.
+        generated_answer = normalize_citations(generated_answer)
+
         if not validate_citations(generated_answer, sources):
             return RAGResponse(
                 answer=(
@@ -85,40 +96,42 @@ class RAGPipeline:
                 ),
                 sources=[],
                 retrieved_chunks=len(chunks),
+                retrieved_contexts=retrieved_contexts,
             )
 
         return RAGResponse(
             answer=generated_answer,
             sources=sources,
             retrieved_chunks=len(chunks),
+            retrieved_contexts=retrieved_contexts,
         )
 
 
-
 def create_rag_pipeline() -> RAGPipeline:
-    """Create a pipeline using the project's configured components."""
+    """Create a pipeline using configured LLM providers."""
 
-    import os
-
-    # Load environment variables from the project .env file.
     load_dotenv()
 
     embeddings = SentenceTransformerEmbeddings(
         model_name=os.getenv(
-            "EMBEDDING_MODEL", "all-MiniLM-L6-v2"
+            "EMBEDDING_MODEL",
+            "all-MiniLM-L6-v2",
         )
     )
 
     vector_store = ChromaVectorStore(
         persist_directory=os.getenv(
-            "CHROMA_DB_PATH", "./data/chroma"
+            "CHROMA_DB_PATH",
+            "./data/chroma",
         ),
         collection_name=os.getenv(
-            "COLLECTION_NAME", "enterprise_knowledge"
+            "COLLECTION_NAME",
+            "enterprise_knowledge",
         ),
     )
 
-    llm = GroqProvider()
+    # Groq is primary; Gemini is the automatic fallback.
+    llm = create_llm_provider()
 
     return RAGPipeline(
         embeddings=embeddings,

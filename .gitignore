@@ -23,6 +23,9 @@ data/processed/*
 data/chroma/
 *.db
 
+# Evaluation checkpoints
+reports/*checkpoint*
+
 # Logs
 logs/
 *.log

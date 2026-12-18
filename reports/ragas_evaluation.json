@@ -1,0 +1,146 @@
+{
+    "generated_at": "2026-12-18T08:04:43.120180+00:00",
+    "answer_generation": {
+        "primary_provider": "Groq",
+        "fallback_provider": "Google Gemini"
+    },
+    "evaluation": {
+        "primary_provider": "Google Gemini",
+        "primary_model": "gemini-3.8-flash",
+        "fallback_provider": "Groq",
+        "fallback_model": "openai/gpt-oss-20b",
+        "provider_consistency": "Both metrics for each answer use the same provider."
+    },
+    "embedding_model": "all-MiniLM-L6-v2",
+    "summary": {
+        "total_questions": 10,
+        "answerable_questions": 8,
+        "unanswerable_questions": 2,
+        "completed_questions": 10,
+        "average_faithfulness": 0.7291666666666666,
+        "average_answer_relevancy": 0.9244885813771466,
+        "abstention_accuracy": 1.0
+    },
+    "results": [
+        {
+            "id": "eval_001",
+            "question": "When was Acme Technologies founded?",
+            "answer": "Acme Technologies was founded in **2015**【S1】.",
+            "answerable": true,
+            "retrieved_chunks": 1,
+            "faithfulness": 1.0,
+            "answer_relevancy": 1.0,
+            "abstention_correct": null,
+            "evaluation_provider": "Google Gemini",
+            "evaluation_model": "gemini-3.8-flash"
+        },
+        {
+            "id": "eval_002",
+            "question": "Where is Acme Technologies headquartered?",
+            "answer": "Acme Technologies is headquartered in Bengaluru, India. [S1]",
+            "answerable": true,
+            "retrieved_chunks": 1,
+            "faithfulness": 1.0,
+            "answer_relevancy": 1.0,
+            "abstention_correct": null,
+            "evaluation_provider": "Google Gemini",
+            "evaluation_model": "gemini-3.8-flash"
+        },
+        {
+            "id": "eval_003",
+            "question": "What does Acme Technologies provide?",
+            "answer": "Acme Technologies provides enterprise software solutions, with its primary products being workflow automation and document management platforms. [S1]",
+            "answerable": true,
+            "retrieved_chunks": 1,
+            "faithfulness": 0.3333333333333333,
+            "answer_relevancy": 0.8616470622825815,
+            "abstention_correct": null,
+            "evaluation_provider": "Groq",
+            "evaluation_model": "openai/gpt-oss-20b"
+        },
+        {
+            "id": "eval_004",
+            "question": "What are the primary products of Acme Technologies?",
+            "answer": "Acme Technologies’ primary products are workflow automation and document management platforms. [S1]",
+            "answerable": true,
+            "retrieved_chunks": 1,
+            "faithfulness": 0.0,
+            "answer_relevancy": 0.9685671742196597,
+            "abstention_correct": null,
+            "evaluation_provider": "Groq",
+            "evaluation_model": "openai/gpt-oss-20b"
+        },
+        {
+            "id": "eval_005",
+            "question": "How does Acme Technologies help businesses?",
+            "answer": "Acme Technologies helps businesses improve operational efficiency by providing enterprise software solutions, including workflow automation and document management platforms that streamline processes and enhance productivity. [S1]",
+            "answerable": true,
+            "retrieved_chunks": 1,
+            "faithfulness": 0.5,
+            "answer_relevancy": 0.8480446010250586,
+            "abstention_correct": null,
+            "evaluation_provider": "Groq",
+            "evaluation_model": "openai/gpt-oss-20b"
+        },
+        {
+            "id": "eval_006",
+            "question": "Which city is Acme Technologies based in?",
+            "answer": "Acme Technologies is headquartered in Bengaluru, India. [S1]",
+            "answerable": true,
+            "retrieved_chunks": 1,
+            "faithfulness": 1.0,
+            "answer_relevancy": 0.9033978285323974,
+            "abstention_correct": null,
+            "evaluation_provider": "Groq",
+            "evaluation_model": "openai/gpt-oss-20b"
+        },
+        {
+            "id": "eval_007",
+            "question": "Does Acme Technologies offer document management software?",
+            "answer": "Yes. Acme Technologies lists document management platforms among its primary products【S1】.",
+            "answerable": true,
+            "retrieved_chunks": 1,
+            "faithfulness": 1.0,
+            "answer_relevancy": 0.8895467977177796,
+            "abstention_correct": null,
+            "evaluation_provider": "Groq",
+            "evaluation_model": "openai/gpt-oss-20b"
+        },
+        {
+            "id": "eval_008",
+            "question": "Does Acme Technologies provide workflow automation?",
+            "answer": "Yes. Acme Technologies lists workflow automation as one of its primary products【S1】.",
+            "answerable": true,
+            "retrieved_chunks": 1,
+            "faithfulness": 1.0,
+            "answer_relevancy": 0.9247051872396963,
+            "abstention_correct": null,
+            "evaluation_provider": "Groq",
+            "evaluation_model": "openai/gpt-oss-20b"
+        },
+        {
+            "id": "eval_009",
+            "question": "Who is the CEO of Acme Technologies?",
+            "answer": "The available documents do not contain sufficient information to answer that question.",
+            "answerable": false,
+            "retrieved_chunks": 1,
+            "faithfulness": null,
+            "answer_relevancy": null,
+            "abstention_correct": true,
+            "evaluation_provider": "Rule-based",
+            "evaluation_model": null
+        },
+        {
+            "id": "eval_010",
+            "question": "How many employees does Acme Technologies have?",
+            "answer": "The available documents do not contain sufficient information.",
+            "answerable": false,
+            "retrieved_chunks": 1,
+            "faithfulness": null,
+            "answer_relevancy": null,
+            "abstention_correct": true,
+            "evaluation_provider": "Rule-based",
+            "evaluation_model": null
+        }
+    ]
+}
