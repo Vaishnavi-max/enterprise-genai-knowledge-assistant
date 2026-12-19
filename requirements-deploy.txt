@@ -1,3 +1,4 @@
+
 # Core application
 streamlit==1.68.0
 fastapi==0.168.1
@@ -20,6 +21,9 @@ openpyxl==3.1.5
 python-dotenv==1.2.4
 pydantic-settings==2.16.4
 
-# Vector database and embeddings
-chromadb==1.5.9
+# Embeddings
 sentence-transformers==6.3.0
+
+# Vector database
+# Supabase PostgreSQL + pgvector accessed through its REST API.
+# No additional Supabase client SDK is required.

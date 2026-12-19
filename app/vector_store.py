@@ -14,12 +14,8 @@ class RetrievedChunk:
     distance: float
 
 
-class ChromaVectorStore:
-    """Supabase-backed persistent vector repository.
-
-    The class name is temporarily retained for compatibility
-    with existing application imports.
-    """
+class SupabaseVectorStore:
+    """Supabase-backed persistent vector repository using pgvector."""
 
     def __init__(
         self,

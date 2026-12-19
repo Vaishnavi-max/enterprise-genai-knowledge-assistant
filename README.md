@@ -1,31 +1,32 @@
+
 # Enterprise GenAI Knowledge Assistant (EKA)
 
-An enterprise-oriented document intelligence application built with Python, Retrieval-Augmented Generation (RAG), semantic search, and Large Language Models.
+An enterprise-oriented document intelligence application built with Python, Retrieval-Augmented Generation (RAG), semantic search, vector databases, and Large Language Models.
 
 [![Python](https://img.shields.io/badge/Python-3.13-blue)]()
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-green)]()
-[![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-red)]()
-[![ChromaDB](https://img.shields.io/badge/Vector%20Database-ChromaDB-purple)]()
-[![Tests](https://img.shields.io/badge/Tests-84%20passed-brightgreen)]()
+[![Backend](https://img.shields.io/badge/Backend-FastAPI-green)]()
+[![Frontend](https://img.shields.io/badge/Frontend-Streamlit-red)]()
+[![Vector Database](https://img.shields.io/badge/Vector%20Database-Supabase%20%2B%20pgvector-green)]()
+[![Tests](https://img.shields.io/badge/Tests-100%20passed-brightgreen)]()
 
 ## Overview
 
 The Enterprise GenAI Knowledge Assistant (EKA) is a document intelligence application that allows users to upload documents, build a searchable knowledge base, and ask questions using natural language.
 
-The application extracts text from uploaded documents, divides the content into chunks, generates semantic embeddings, and stores them in a persistent ChromaDB vector database.
+The application extracts text from uploaded documents, divides the content into chunks, generates semantic embeddings locally, and stores them in a persistent Supabase PostgreSQL database using pgvector.
 
-When a user asks a question, the RAG pipeline retrieves relevant document content and supplies it to an LLM to generate a context-grounded answer with source references.
+When a user asks a question, the RAG pipeline generates a query embedding, retrieves relevant document content through vector similarity search, and supplies the retrieved context to an LLM to generate a grounded answer with source references.
 
 The application consists of:
 
 - **FastAPI:** Backend REST API and application services.
 - **Streamlit:** Interactive user interface.
 - **Sentence Transformers:** Local semantic embedding generation.
-- **ChromaDB:** Persistent vector storage and similarity search.
+- **Supabase PostgreSQL + pgvector:** Persistent vector storage and similarity search.
 - **Groq:** Primary LLM provider.
-- **Google Gemini:** Automatic fallback LLM provider.
+- **Google Gemini:** Fallback LLM provider.
 
-This project demonstrates practical GenAI engineering concepts, including document ingestion, semantic retrieval, grounded generation, citation validation, provider fallback, API development, evaluation, and automated testing.
+This project demonstrates practical GenAI engineering concepts, including document ingestion, embedding generation, vector retrieval, grounded generation, citation validation, provider fallback, API security, evaluation, and automated testing.
 
 ## Key Features
 
@@ -37,12 +38,16 @@ This project demonstrates practical GenAI engineering concepts, including docume
 - Configurable text chunking with overlap.
 - File validation and upload size restrictions.
 - Document-level indexing and deletion.
+- Stable document and chunk identifiers.
 
 ### Semantic Search and RAG
 
 - Local semantic embeddings using Sentence Transformers.
-- Persistent vector storage using ChromaDB.
-- Semantic similarity retrieval.
+- `all-MiniLM-L6-v2` embedding model.
+- 384-dimensional embeddings.
+- Persistent vector storage using Supabase PostgreSQL and pgvector.
+- Cosine similarity-based vector retrieval.
+- Metadata-filtered retrieval.
 - Context-grounded prompt construction.
 - Retrieval-Augmented Generation pipeline.
 - Source metadata and citation references.
@@ -63,7 +68,8 @@ This project demonstrates practical GenAI engineering concepts, including docume
 - FastAPI REST API.
 - Document upload, listing, and deletion.
 - Natural-language question-answering endpoint.
-- Application health endpoint.
+- Public health endpoint.
+- API key authentication for protected endpoints.
 - Request validation and HTTP error handling.
 - Startup and shutdown lifecycle management.
 
@@ -76,6 +82,8 @@ This project demonstrates practical GenAI engineering concepts, including docume
 - Backend API health monitoring.
 - Source reference display.
 - Chat history management.
+- Configurable backend API URL.
+- 10 MB upload restriction.
 
 ### Evaluation and Testing
 
@@ -114,7 +122,7 @@ The assistant retrieves relevant document content and generates an answer with s
 
 | Component | Technology |
 |---|---|
-| Programming Language | Python |
+| Programming Language | Python 3.13 |
 | Backend | FastAPI |
 | Frontend | Streamlit |
 | API Server | Uvicorn |
@@ -123,12 +131,16 @@ The assistant retrieves relevant document content and generates an answer with s
 | Fallback LLM | Google Gemini |
 | Embedding Framework | Sentence Transformers |
 | Embedding Model | all-MiniLM-L6-v2 |
-| Vector Database | ChromaDB |
+| Embedding Dimensions | 384 |
+| Vector Database | Supabase PostgreSQL |
+| Vector Extension | pgvector |
+| Vector Database Access | Supabase REST API |
 | Document Processing | PyMuPDF, python-docx, Pandas, OpenPyXL |
 | HTTP Client | Requests |
 | Configuration | python-dotenv |
 | Testing | Pytest, HTTPX |
 | RAG Evaluation | RAGAS |
+| Observability Dependency | Langfuse |
 | Version Control | Git and GitHub |
 
 ## Architecture
@@ -136,87 +148,140 @@ The assistant retrieves relevant document content and generates an answer with s
 ### High-level application architecture
 
 ```text
-                  User
-                   |
-                   v
-           Streamlit Frontend
-                   |
-                   v
-             FastAPI Backend
-                   |
-                   v
-               RAG Pipeline
-                   |
-           +--------+--------+
-           |                 |
-           v                 v
-     Embedding Model    LLM Provider Layer
-           |                 |
-           v           +-----+------+
-       ChromaDB        |            |
-     Vector Store      v            v
-                     Groq         Gemini
-                   Primary       Fallback
-           |                 |
-           +--------+--------+
-                   |
-                   v
-           Citation Validation
-                   |
-                   v
-        Grounded Answer with Sources
+                         User
+                          |
+                          v
+                  Streamlit Frontend
+                          |
+                   X-API-Key Header
+                          |
+                          v
+                    FastAPI Backend
+                          |
+                          v
+                     RAG Pipeline
+                          |
+                +---------+---------+
+                |                   |
+                v                   v
+          Embedding Model     LLM Provider Layer
+                |                   |
+                v             +-----+------+
+          Supabase REST       |            |
+                |             v            v
+                v           Groq         Gemini
+          PostgreSQL       Primary      Fallback
+           + pgvector
+                |                   |
+                +---------+---------+
+                          |
+                          v
+                 Citation Validation
+                          |
+                          v
+                Grounded Answer
+                  with Sources
 ```
 
 ### Document ingestion and indexing
 
 ```text
-Document Upload
-      |
-      v
-File Validation
-      |
-      v
-Text Extraction
-      |
-      v
-Metadata Generation
-      |
-      v
-Text Chunking
-      |
-      v
-Embedding Generation
-      |
-      v
-ChromaDB Persistent Storage
+             Document Upload
+                    |
+                    v
+              File Validation
+                    |
+                    v
+              Text Extraction
+                    |
+                    v
+             Metadata Generation
+                    |
+                    v
+               Text Chunking
+                    |
+                    v
+             Embedding Generation
+                    |
+                    v
+             Supabase REST API
+                    |
+                    v
+          PostgreSQL + pgvector
+                    |
+                    v
+             Persistent Storage
 ```
 
 ### Question answering
 
 ```text
-User Question
-      |
-      v
-Query Embedding
-      |
-      v
-Semantic Retrieval
-      |
-      v
-Relevant Context Construction
-      |
-      v
-LLM Answer Generation
-      |
-      v
-Citation Normalization
-      |
-      v
-Citation Validation
-      |
-      v
-Grounded Answer with Source References
+                User Question
+                      |
+                      v
+                Query Embedding
+                      |
+                      v
+              Supabase RPC Request
+                      |
+                      v
+              Vector Similarity Search
+                      |
+                      v
+             Relevant Context Retrieval
+                      |
+                      v
+             Context Construction
+                      |
+                      v
+               LLM Answer Generation
+                      |
+                      v
+               Citation Normalization
+                      |
+                      v
+                Citation Validation
+                      |
+                      v
+              Grounded Answer
+                with Sources
 ```
+
+### Database architecture
+
+The application uses Supabase PostgreSQL with the pgvector extension.
+
+The database contains two primary tables:
+
+**`documents`**
+
+Stores document-level information:
+
+- `document_id`
+- `file_name`
+- `file_type`
+- `created_at`
+
+**`document_chunks`**
+
+Stores individual document chunks and their embeddings:
+
+- `id`
+- `document_id`
+- `content`
+- `metadata`
+- `embedding`
+- `created_at`
+
+The `document_chunks` table uses a 384-dimensional vector column.
+
+An HNSW index supports approximate nearest-neighbour similarity search.
+
+The `match_document_chunks` PostgreSQL function performs vector similarity retrieval using cosine distance.
+
+Database access is performed through the Supabase REST API using backend-held service-role credentials.
+
+Row Level Security is enabled on the database tables. The backend uses the Supabase service-role key, which bypasses RLS. This credential must never be exposed to the frontend or committed to source control.
 
 ### Detailed Architecture Documentation
 
@@ -231,7 +296,7 @@ The project includes a RAGAS evaluation dataset containing 10 questions:
 - 8 answerable questions.
 - 2 unanswerable questions.
 
-The final evaluation report recorded the following results:
+The recorded evaluation report contains the following results:
 
 | Metric | Result |
 |---|---:|
@@ -248,19 +313,29 @@ The final evaluation report recorded the following results:
 - Evaluation framework: RAGAS.
 - Report location: `reports/ragas_evaluation.json`.
 
-These results represent the current evaluation dataset and configuration. They should not be interpreted as a guarantee of performance across arbitrary documents or questions.
+These results represent the recorded evaluation dataset and configuration. They should not be interpreted as a guarantee of performance across arbitrary documents or questions.
 
 ## API Endpoints
 
 The FastAPI backend exposes the following REST endpoints:
 
-| Method | Endpoint | Description |
+| Method | Endpoint | Authentication |
 |---|---|---|
-| GET | `/health` | Check application readiness |
-| POST | `/documents/upload` | Upload and index a document |
-| GET | `/documents` | List indexed documents |
-| DELETE | `/documents/{document_id}` | Delete an indexed document |
-| POST | `/ask` | Ask a question using the RAG pipeline |
+| GET | `/health` | Public |
+| POST | `/documents/upload` | API key required |
+| GET | `/documents` | API key required |
+| DELETE | `/documents/{document_id}` | API key required |
+| POST | `/ask` | API key required |
+
+Protected endpoints require the following HTTP header:
+
+```http
+X-API-Key: YOUR_API_ACCESS_TOKEN
+```
+
+The API key is configured through the `API_ACCESS_TOKEN` environment variable.
+
+The health endpoint remains publicly accessible.
 
 ### API documentation
 
@@ -320,10 +395,11 @@ enterprise-knowledge-assistant/
 ├── .gitignore
 ├── pytest.ini
 ├── requirements.txt
+├── requirements-deploy.txt
 └── README.md
 ```
 
-Generated data, local vector storage, environment secrets, and temporary evaluation files are excluded from version control where appropriate.
+Generated data, environment secrets, and temporary files are excluded from version control where appropriate.
 
 ## Getting Started
 
@@ -331,8 +407,9 @@ Generated data, local vector storage, environment secrets, and temporary evaluat
 
 - Python 3.10 or later.
 - Git.
+- A Supabase project with the pgvector extension and database schema configured.
 - A Groq API key or Google Gemini API key.
-- Internet access for API-based LLM generation and initial dependency/model downloads.
+- Internet access for API-based LLM generation, database access, and initial dependency/model downloads.
 
 ### 1. Clone the repository
 
@@ -367,13 +444,21 @@ source .venv/bin/activate
 
 ### 3. Install dependencies
 
+For local development:
+
 ```bash
 python -m pip install -r requirements.txt
 ```
 
+For deployment-oriented installation:
+
+```bash
+python -m pip install -r requirements-deploy.txt
+```
+
 ### 4. Configure environment variables
 
-Create a local `.env` file from the example:
+Create a local `.env` file from the example.
 
 Windows CMD:
 
@@ -387,34 +472,69 @@ Linux or macOS:
 cp .env.example .env
 ```
 
-Configure your API credentials in `.env`.
+Configure the required credentials in `.env`.
 
 Example:
 
 ```env
+# Application
 APP_ENV=local
 
+# Primary LLM provider
 GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-20b
 
+# Fallback LLM provider
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.8-flash
 
+# Embeddings
 EMBEDDING_MODEL=all-MiniLM-L6-v2
 
-CHROMA_DB_PATH=./data/chroma
+# Supabase vector database
+SUPABASE_URL=https://your-project-id.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+
+# API authentication
+API_ACCESS_TOKEN=your_long_random_secret
+
+# Database collection configuration
 COLLECTION_NAME=enterprise_knowledge
 
+# Frontend-to-backend API URL
 API_BASE_URL=http://127.0.0.1:8000
 ```
 
 At least one supported LLM API key must be configured.
 
-When both keys are configured, Groq is attempted first and Gemini is available as the fallback. Fallback is triggered for transient provider failures.
+When both LLM provider keys are configured, Groq is attempted first and Gemini is available as the fallback. Fallback is triggered for transient provider failures.
+
+The Supabase service-role key must remain on the backend.
+
+The API access token must be a long, randomly generated secret. For local development, the same token must be available to the backend and Streamlit frontend.
 
 **Security note:** Never commit `.env` or expose API credentials in source code, screenshots, or public repositories. The repository's `.gitignore` excludes environment files other than `.env.example`.
 
-### 5. Start the FastAPI backend
+### 5. Configure Supabase
+
+Create a Supabase project and enable the pgvector extension.
+
+The database must contain:
+
+- `public.documents`
+- `public.document_chunks`
+- `public.match_document_chunks`
+
+The vector column must use 384 dimensions to match the configured embedding model.
+
+The backend requires:
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+
+The SQL schema and vector search function must be configured before starting the application.
+
+### 6. Start the FastAPI backend
 
 ```bash
 python -m uvicorn app.main:app --reload
@@ -428,7 +548,7 @@ Interactive API documentation:
 
 `http://127.0.0.1:8000/docs`
 
-### 6. Start the Streamlit frontend
+### 7. Start the Streamlit frontend
 
 Open a second terminal and activate the same virtual environment.
 
@@ -442,41 +562,68 @@ The frontend will be available at:
 
 `http://localhost:8501`
 
-Both the backend and frontend must be running for the complete application to work.
+Both the backend and frontend must be running for the complete local application to work.
 
-### 7. Run automated tests
+### 8. Run automated tests
 
 Run the complete test suite:
 
 ```bash
-python -m pytest -q
+python -m pytest -v
 ```
 
-The latest verified test result:
+Latest verified result:
 
 ```text
-84 passed, 1 warning
+100 passed, 1 warning
 ```
 
-The warning relates to a dependency deprecation in `langchain-community`, imported by the installed RAGAS dependency stack.
+The warning relates to a `langchain-community` deprecation in the installed RAGAS dependency stack.
 
-Test coverage includes document processing, embeddings, vector storage, LLM provider behavior, RAG functionality, API endpoints, and frontend behavior.
+Test coverage includes:
+
+- Document processing.
+- Chunking and metadata.
+- Embedding generation.
+- Vector storage and retrieval.
+- LLM provider behavior.
+- RAG functionality.
+- Citation validation.
+- API authentication.
+- FastAPI endpoints.
+- Frontend behavior.
 
 ## Deployment Readiness
 
 The application includes several deployment-oriented capabilities:
 
 - Environment-based API URL configuration.
-- Environment-based model and storage configuration.
-- Persistent ChromaDB storage.
+- Environment-based model and database configuration.
+- Persistent Supabase PostgreSQL vector storage.
 - FastAPI application lifespan management.
-- Application health/readiness endpoint.
+- Public application health endpoint.
+- API key authentication for protected endpoints.
 - API request validation and error handling.
 - Git protection for secrets and generated files.
+- Separate backend and frontend applications.
 
-The current project is designed to run locally without Docker.
+### Planned hosting architecture
 
-For deployment, configure the required environment variables, install dependencies, provide persistent storage for ChromaDB, and run the backend and frontend as separate services.
+The intended zero-monthly-cost MVP deployment architecture is:
+
+| Component | Planned Hosting |
+|---|---|
+| Streamlit Frontend | Streamlit Community Cloud |
+| FastAPI Backend | Render Free |
+| PostgreSQL + pgvector | Supabase Free |
+| LLM Inference | Free-tier provider APIs |
+| Embedding Generation | Local CPU inference |
+
+Cloud deployment is not yet verified.
+
+Free-tier hosting has resource limits, sleeping behavior, quotas, and possible service restrictions. The embedding model's memory consumption must be validated against the selected backend hosting tier before deployment.
+
+The application is currently developed and tested locally without Docker.
 
 Docker-based deployment is not currently included.
 
@@ -486,29 +633,33 @@ Docker-based deployment is not currently included.
 |---|---|---|
 | v0.1.0 | Project foundation | Complete |
 | v0.2.0 | Document ingestion engine | Complete |
-| v0.3.0 | Embeddings and ChromaDB | Complete |
+| v0.3.0 | Embeddings and vector storage foundation | Complete |
 | v0.4.0 | RAG pipeline and Groq integration | Complete |
 | v0.5.0 | FastAPI backend | Complete |
 | v0.6.0 | Streamlit frontend | Complete |
 | v0.7.0 | Evaluation and observability foundations | Complete |
-| v0.8.0 | Deployment readiness without Docker | Complete |
-| v0.9.0 | Documentation and portfolio polish | In progress |
+| v0.8.0 | Deployment readiness foundations | Complete |
+| v0.9.0 | Documentation and portfolio polish | Complete |
+| v0.9.1 | Supabase migration and API authentication | Complete |
+| v1.0.0 | Cloud-deployed MVP and final portfolio release | Planned |
 
 ## Current Limitations and Future Improvements
 
 This is a portfolio-oriented MVP, not a production-certified enterprise deployment.
 
-Potential future improvements include:
+Known limitations and potential improvements include:
 
-- Authentication and role-based access control.
-- API rate limiting.
-- Advanced document-level access permissions.
-- Stronger security guardrails.
-- Expanded retrieval and evaluation datasets.
-- Retrieval-specific quality metrics.
-- Improved observability and tracing.
-- Cloud deployment and containerization.
-- Production scalability and operational monitoring.
+- Authentication is currently based on a shared API access token, not individual user identities.
+- Role-based access control is not implemented.
+- Per-user and tenant-level document isolation is not implemented.
+- API rate limiting requires further implementation.
+- Advanced document-level access permissions are not implemented.
+- Stronger security guardrails can be added.
+- Retrieval and evaluation datasets can be expanded.
+- Retrieval-specific quality metrics can be introduced.
+- Observability and tracing require further integration and verification.
+- Cloud deployment and production resource testing remain pending.
+- Production scalability and operational monitoring require further work.
 
 ## Development Approach
 
@@ -527,11 +678,17 @@ Each milestone follows this workflow:
 
 **Status:** Active Development
 
-**Latest release:** v0.8.0
+**Latest release:** v0.9.1
 
-**Current milestone:** v0.9.0 — Portfolio polish.
+**Current milestone:** Cloud deployment preparation.
 
-The project demonstrates practical engineering skills in Python, GenAI application development, semantic search, RAG architecture, API development, frontend integration, evaluation, and testing.
+**Latest verified test result:** 100 passed, 1 warning.
+
+The application has been tested locally with Supabase-backed document ingestion, vector retrieval, question answering, citation references, API authentication, and document deletion.
+
+Cloud deployment remains pending.
+
+The project demonstrates practical engineering skills in Python, GenAI application development, semantic search, RAG architecture, vector databases, API development, frontend integration, evaluation, testing, and deployment preparation.
 
 ## Author
 

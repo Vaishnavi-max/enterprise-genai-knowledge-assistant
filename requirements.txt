@@ -1,21 +1,33 @@
 
+# Core application
 streamlit
 fastapi
 uvicorn[standard]
+python-multipart
+requests
+
+# LLM providers
 openai
-chromadb
+groq
+google-genai==3.11.1
+
+# Document processing
 pymupdf
 python-docx
 pandas
 openpyxl
+
+# Configuration
 python-dotenv
 pydantic-settings
+
+# Embeddings
+sentence-transformers
+
+# Evaluation and observability
 ragas
 langfuse
+
+# Testing
 pytest
 httpx
-sentence-transformers
-groq
-python-multipart
-requests
-google-genai==3.11.1

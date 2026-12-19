@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from app.vector_store import ChromaVectorStore
+from app.vector_store import SupabaseVectorStore
 
 
 @dataclass
@@ -23,7 +23,7 @@ def make_response(json_data=None, headers=None):
 
 @pytest.fixture
 def store():
-    vector_store = ChromaVectorStore(
+    vector_store = SupabaseVectorStore(
         supabase_url="https://test-project.supabase.co",
         service_role_key="test-service-role-key",
         collection_name="test_knowledge",

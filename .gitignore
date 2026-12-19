@@ -21,13 +21,15 @@ dist/
 # Streamlit local configuration
 .streamlit/secrets.toml
 
-# Generated data and vector storage
+# Generated data and local storage
 data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
-data/chroma/
 *.db
+
+# Supabase PostgreSQL + pgvector
+# Database and vector data are stored remotely in Supabase.
 
 # Evaluation checkpoints
 reports/*checkpoint*

@@ -12,7 +12,7 @@ from app.prompts import (
     normalize_citations,
     validate_citations,
 )
-from app.vector_store import ChromaVectorStore
+from app.vector_store import SupabaseVectorStore
 
 
 INSUFFICIENT_INFORMATION = (
@@ -35,7 +35,7 @@ class RAGPipeline:
     def __init__(
         self,
         embeddings: SentenceTransformerEmbeddings,
-        vector_store: ChromaVectorStore,
+        vector_store: SupabaseVectorStore,
         llm: LLMProvider,
         top_k: int = 5,
     ):
@@ -129,7 +129,7 @@ def create_rag_pipeline() -> RAGPipeline:
             "must be configured."
         )
 
-    vector_store = ChromaVectorStore(
+    vector_store = SupabaseVectorStore(
         supabase_url=supabase_url,
         service_role_key=supabase_service_role_key,
         collection_name=os.getenv(

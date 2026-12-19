@@ -664,7 +664,7 @@ async def evaluate_dataset():
                 if not result["retrieved_contexts"]:
                     raise RuntimeError(
                         f"No document context retrieved for {question_id}. "
-                        "Upload the Acme sample document into ChromaDB."
+                        "Upload the Acme sample document into Supabase."
                     )
 
                 if (
