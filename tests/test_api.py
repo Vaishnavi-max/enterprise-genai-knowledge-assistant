@@ -7,53 +7,83 @@ from fastapi.testclient import TestClient
 import app.main as main
 
 
+TEST_API_TOKEN = "test-api-token"
+AUTH_HEADERS = {"X-API-Key": TEST_API_TOKEN}
+
+
 class FakeEmbeddings:
     def embed_documents(self, texts):
-        return [[0.1, 0.2, 0.3] for _ in texts]
-
-
-class FakeCollection:
-    def __init__(self):
-        self.metadatas = []
-        self.ids = []
-
-    def get(self, include=None):
-        return {
-            "ids": self.ids.copy(),
-            "metadatas": self.metadatas.copy(),
-        }
+        return [[0.1] * 384 for _ in texts]
 
 
 class FakeVectorStore:
+    """In-memory fake implementing the Supabase vector-store interface."""
+
     def __init__(self):
-        self.collection = FakeCollection()
+        self.documents = {}
+        self.chunks = []
 
     def add_chunks(self, chunks, embeddings):
-        for index, chunk in enumerate(chunks):
-            self.collection.ids.append(f"chunk-{len(self.collection.ids)}")
-            self.collection.metadatas.append(chunk.metadata.copy())
+        if len(chunks) != len(embeddings):
+            raise ValueError("Chunks and embeddings must match.")
+
+        for chunk in chunks:
+            metadata = chunk.metadata.copy()
+            document_id = metadata["document_id"]
+
+            self.documents[document_id] = {
+                "document_id": document_id,
+                "file_name": metadata.get("file_name", "Unknown"),
+                "file_type": metadata.get("file_type", "Unknown"),
+            }
+
+            self.chunks.append({
+                "id": f"chunk-{len(self.chunks)}",
+                "document_id": document_id,
+                "metadata": metadata,
+            })
 
         return len(chunks)
 
+    def list_documents(self):
+        documents = []
+
+        for document_id, document in self.documents.items():
+            chunk_count = sum(
+                1
+                for chunk in self.chunks
+                if chunk["document_id"] == document_id
+            )
+
+            documents.append({
+                **document,
+                "chunks": chunk_count,
+            })
+
+        return documents
+
     def delete_document(self, document_id):
-        remaining_ids = []
-        remaining_metadata = []
-        deleted = 0
+        existing_count = sum(
+            1
+            for chunk in self.chunks
+            if chunk["document_id"] == document_id
+        )
 
-        for chunk_id, metadata in zip(
-            self.collection.ids,
-            self.collection.metadatas,
-        ):
-            if metadata.get("document_id") == document_id:
-                deleted += 1
-            else:
-                remaining_ids.append(chunk_id)
-                remaining_metadata.append(metadata)
+        if existing_count == 0:
+            return 0
 
-        self.collection.ids = remaining_ids
-        self.collection.metadatas = remaining_metadata
+        self.chunks = [
+            chunk
+            for chunk in self.chunks
+            if chunk["document_id"] != document_id
+        ]
 
-        return deleted
+        self.documents.pop(document_id, None)
+
+        return existing_count
+
+    def close(self):
+        pass
 
 
 class FakeRAGPipeline:
@@ -73,6 +103,8 @@ class FakeRAGPipeline:
 def api_client(monkeypatch):
     pipeline = FakeRAGPipeline()
 
+    monkeypatch.setenv("API_ACCESS_TOKEN", TEST_API_TOKEN)
+
     monkeypatch.setattr(
         main,
         "create_rag_pipeline",
@@ -83,7 +115,7 @@ def api_client(monkeypatch):
         yield client, pipeline
 
 
-def test_health_endpoint(api_client):
+def test_health_endpoint_is_public(api_client):
     client, _ = api_client
 
     response = client.get("/health")
@@ -97,6 +129,7 @@ def test_upload_txt_document(api_client):
 
     response = client.post(
         "/documents/upload",
+        headers=AUTH_HEADERS,
         files={
             "file": (
                 "sample.txt",
@@ -120,6 +153,7 @@ def test_reject_unsupported_file(api_client):
 
     response = client.post(
         "/documents/upload",
+        headers=AUTH_HEADERS,
         files={
             "file": (
                 "sample.exe",
@@ -137,6 +171,7 @@ def test_reject_empty_file(api_client):
 
     response = client.post(
         "/documents/upload",
+        headers=AUTH_HEADERS,
         files={
             "file": (
                 "empty.txt",
@@ -154,6 +189,7 @@ def test_list_documents_after_upload(api_client):
 
     upload_response = client.post(
         "/documents/upload",
+        headers=AUTH_HEADERS,
         files={
             "file": (
                 "company.txt",
@@ -165,11 +201,16 @@ def test_list_documents_after_upload(api_client):
 
     assert upload_response.status_code == 200
 
-    response = client.get("/documents")
+    response = client.get(
+        "/documents",
+        headers=AUTH_HEADERS,
+    )
 
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["file_name"] == "company.txt"
+    assert response.json()[0]["file_type"] == "txt"
+    assert response.json()[0]["chunks"] > 0
 
 
 def test_ask_endpoint(api_client):
@@ -177,6 +218,7 @@ def test_ask_endpoint(api_client):
 
     response = client.post(
         "/ask",
+        headers=AUTH_HEADERS,
         json={"question": "When was Acme founded?"},
     )
 
@@ -191,6 +233,7 @@ def test_delete_document(api_client):
 
     upload_response = client.post(
         "/documents/upload",
+        headers=AUTH_HEADERS,
         files={
             "file": (
                 "company.txt",
@@ -200,20 +243,85 @@ def test_delete_document(api_client):
         },
     )
 
+    assert upload_response.status_code == 200
+
     document_id = upload_response.json()["document_id"]
 
-    response = client.delete(f"/documents/{document_id}")
+    response = client.delete(
+        f"/documents/{document_id}",
+        headers=AUTH_HEADERS,
+    )
 
     assert response.status_code == 200
     assert response.json()["chunks_deleted"] > 0
 
-    listing = client.get("/documents")
+    listing = client.get(
+        "/documents",
+        headers=AUTH_HEADERS,
+    )
+
+    assert listing.status_code == 200
     assert listing.json() == []
 
 
 def test_delete_unknown_document(api_client):
     client, _ = api_client
 
-    response = client.delete("/documents/unknown-document")
+    response = client.delete(
+        "/documents/unknown-document",
+        headers=AUTH_HEADERS,
+    )
 
     assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("method", "url"),
+    [
+        ("GET", "/documents"),
+        ("POST", "/ask"),
+        ("DELETE", "/documents/unknown-document"),
+    ],
+)
+def test_protected_endpoints_reject_missing_api_key(
+    api_client,
+    method,
+    url,
+):
+    client, _ = api_client
+
+    response = client.request(
+        method,
+        url,
+        json={"question": "Test question"} if method == "POST" else None,
+    )
+
+    assert response.status_code == 401
+
+
+def test_upload_rejects_missing_api_key(api_client):
+    client, _ = api_client
+
+    response = client.post(
+        "/documents/upload",
+        files={
+            "file": (
+                "sample.txt",
+                b"Test content",
+                "text/plain",
+            )
+        },
+    )
+
+    assert response.status_code == 401
+
+
+def test_protected_endpoint_rejects_invalid_api_key(api_client):
+    client, _ = api_client
+
+    response = client.get(
+        "/documents",
+        headers={"X-API-Key": "incorrect-token"},
+    )
+
+    assert response.status_code == 401

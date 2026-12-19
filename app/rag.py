@@ -85,7 +85,6 @@ class RAGPipeline:
             temperature=0.2,
         )
 
-        # Normalize common citation bracket variants before validation.
         generated_answer = normalize_citations(generated_answer)
 
         if not validate_citations(generated_answer, sources):
@@ -108,7 +107,7 @@ class RAGPipeline:
 
 
 def create_rag_pipeline() -> RAGPipeline:
-    """Create a pipeline using configured LLM providers."""
+    """Create a pipeline using configured LLM providers and Supabase."""
 
     load_dotenv()
 
@@ -119,18 +118,26 @@ def create_rag_pipeline() -> RAGPipeline:
         )
     )
 
+    supabase_url = os.getenv("SUPABASE_URL")
+    supabase_service_role_key = os.getenv(
+        "SUPABASE_SERVICE_ROLE_KEY"
+    )
+
+    if not supabase_url or not supabase_service_role_key:
+        raise ValueError(
+            "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY "
+            "must be configured."
+        )
+
     vector_store = ChromaVectorStore(
-        persist_directory=os.getenv(
-            "CHROMA_DB_PATH",
-            "./data/chroma",
-        ),
+        supabase_url=supabase_url,
+        service_role_key=supabase_service_role_key,
         collection_name=os.getenv(
             "COLLECTION_NAME",
             "enterprise_knowledge",
         ),
     )
 
-    # Groq is primary; Gemini is the automatic fallback.
     llm = create_llm_provider()
 
     return RAGPipeline(

@@ -1,11 +1,21 @@
 
+import os
+import secrets
 import shutil
 import tempfile
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from dotenv import load_dotenv
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Header,
+    HTTPException,
+    UploadFile,
+)
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -14,8 +24,33 @@ from app.loaders import DocumentLoadError, load_document
 from app.rag import create_rag_pipeline
 
 
+load_dotenv()
+
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt", ".csv", ".xlsx"}
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+
+
+def verify_api_key(
+    api_key: str | None = Header(default=None, alias="X-API-Key"),
+):
+    """Validate the shared API access token."""
+
+    expected_key = os.getenv("API_ACCESS_TOKEN", "").strip()
+
+    if not expected_key:
+        raise HTTPException(
+            status_code=503,
+            detail="API authentication is not configured.",
+        )
+
+    if not api_key or not secrets.compare_digest(
+        api_key,
+        expected_key,
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or missing API key.",
+        )
 
 
 @asynccontextmanager
@@ -28,13 +63,20 @@ async def lifespan(app: FastAPI):
         app.state.rag_pipeline = create_rag_pipeline()
         yield
     finally:
+        pipeline = getattr(app.state, "rag_pipeline", None)
+
+        if pipeline is not None:
+            close = getattr(pipeline.vector_store, "close", None)
+            if callable(close):
+                close()
+
         app.state.rag_pipeline = None
 
 
 app = FastAPI(
     title="Enterprise GenAI Knowledge Assistant",
     description="Document intelligence API powered by RAG.",
-    version="0.8.0",
+    version="0.9.1",
     lifespan=lifespan,
 )
 
@@ -109,7 +151,11 @@ def health_check():
     }
 
 
-@app.post("/documents/upload", response_model=UploadResponse)
+@app.post(
+    "/documents/upload",
+    response_model=UploadResponse,
+    dependencies=[Depends(verify_api_key)],
+)
 def upload_document(file: UploadFile = File(...)):
     """Upload, process, embed, and index a document."""
 
@@ -156,10 +202,7 @@ def upload_document(file: UploadFile = File(...)):
             with temp_path.open("wb") as destination:
                 shutil.copyfileobj(file.file, destination)
 
-            # Extract document content.
             records = load_document(temp_path)
-
-            # Split extracted records into chunks.
             chunks = chunk_records(records)
 
             if not chunks:
@@ -168,20 +211,23 @@ def upload_document(file: UploadFile = File(...)):
                     detail="No usable text chunks were generated.",
                 )
 
+            document_id = str(uuid.uuid4())
+
+            for chunk in chunks:
+                chunk.metadata["document_id"] = document_id
+                chunk.metadata["file_name"] = safe_filename
+                chunk.metadata["file_type"] = extension.lstrip(".")
+
             pipeline = get_pipeline()
 
-            # Generate local embeddings.
             vectors = pipeline.embeddings.embed_documents(
                 [chunk.text for chunk in chunks]
             )
 
-            # Persist chunks and embeddings in ChromaDB.
             stored_count = pipeline.vector_store.add_chunks(
                 chunks,
                 vectors,
             )
-
-            document_id = chunks[0].metadata["document_id"]
 
             return UploadResponse(
                 message="Document uploaded and indexed successfully.",
@@ -209,38 +255,22 @@ def upload_document(file: UploadFile = File(...)):
         file.file.close()
 
 
-@app.get("/documents", response_model=list[DocumentResponse])
+@app.get(
+    "/documents",
+    response_model=list[DocumentResponse],
+    dependencies=[Depends(verify_api_key)],
+)
 def list_documents():
-    """List documents currently indexed in ChromaDB."""
+    """List documents stored in Supabase."""
 
     try:
         pipeline = get_pipeline()
-        collection = pipeline.vector_store.collection
+        documents = pipeline.vector_store.list_documents()
 
-        results = collection.get(include=["metadatas"])
-
-        documents: dict[str, dict[str, Any]] = {}
-
-        for metadata in results["metadatas"] or []:
-            if not metadata:
-                continue
-
-            document_id = metadata.get("document_id")
-
-            if not document_id:
-                continue
-
-            if document_id not in documents:
-                documents[document_id] = {
-                    "document_id": document_id,
-                    "file_name": metadata.get("file_name", "Unknown"),
-                    "file_type": metadata.get("file_type", "Unknown"),
-                    "chunks": 0,
-                }
-
-            documents[document_id]["chunks"] += 1
-
-        return list(documents.values())
+        return [
+            DocumentResponse(**document)
+            for document in documents
+        ]
 
     except HTTPException:
         raise
@@ -252,9 +282,12 @@ def list_documents():
         ) from exc
 
 
-@app.delete("/documents/{document_id}")
+@app.delete(
+    "/documents/{document_id}",
+    dependencies=[Depends(verify_api_key)],
+)
 def delete_document(document_id: str):
-    """Delete all indexed chunks belonging to a document."""
+    """Delete a document and its associated chunks."""
 
     try:
         pipeline = get_pipeline()
@@ -285,7 +318,11 @@ def delete_document(document_id: str):
         ) from exc
 
 
-@app.post("/ask", response_model=QuestionResponse)
+@app.post(
+    "/ask",
+    response_model=QuestionResponse,
+    dependencies=[Depends(verify_api_key)],
+)
 def ask_question(request: QuestionRequest):
     """Ask a question using the indexed knowledge repository."""
 

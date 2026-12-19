@@ -1,10 +1,22 @@
 
+import os
+import sys
+from pathlib import Path
+
 import requests
 import streamlit as st
 from dotenv import load_dotenv
 
-# Load environment variables before importing the API client.
-load_dotenv()
+# --------------------------------------------------
+# Project configuration and imports
+# --------------------------------------------------
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+load_dotenv(PROJECT_ROOT / ".env")
 
 from frontend.api_client import (
     ask_question,
@@ -13,6 +25,13 @@ from frontend.api_client import (
     list_documents,
     upload_document,
 )
+
+# --------------------------------------------------
+# Application constants
+# --------------------------------------------------
+
+MAX_UPLOAD_SIZE_MB = 10
+MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024
 
 # --------------------------------------------------
 # Page configuration
@@ -32,6 +51,45 @@ st.markdown(
     powered by Retrieval-Augmented Generation (RAG).
     """
 )
+
+
+# --------------------------------------------------
+# Error handling
+# --------------------------------------------------
+
+def display_api_error(action, error):
+    """Display understandable API and authentication errors."""
+
+    if isinstance(error, RuntimeError):
+        st.error(
+            "API authentication is not configured. "
+            "Please configure API_ACCESS_TOKEN in the frontend environment."
+        )
+        return
+
+    if isinstance(error, requests.HTTPError):
+        status_code = (
+            error.response.status_code
+            if error.response is not None
+            else None
+        )
+
+        if status_code == 401:
+            st.error(
+                "Authentication failed. Check that the frontend "
+                "API_ACCESS_TOKEN matches the backend token."
+            )
+            return
+
+        if status_code == 503:
+            st.error(
+                "The backend is temporarily unavailable or "
+                "its authentication configuration is incomplete."
+            )
+            return
+
+    st.error(f"{action} failed: {error}")
+
 
 # --------------------------------------------------
 # Session state
@@ -54,11 +112,16 @@ with st.sidebar:
     except requests.RequestException:
         st.error("API: Disconnected")
 
+    if os.getenv("API_ACCESS_TOKEN", "").strip():
+        st.success("API authentication: Configured")
+    else:
+        st.warning("API authentication: Not configured")
+
     st.divider()
 
     st.header("Supported Documents")
     st.caption("PDF · DOCX · TXT · CSV · XLSX")
-    st.caption("Maximum upload size: 10 MB")
+    st.caption(f"Maximum upload size: {MAX_UPLOAD_SIZE_MB} MB")
 
     st.divider()
 
@@ -67,7 +130,7 @@ with st.sidebar:
         st.rerun()
 
     st.divider()
-    st.caption("Enterprise Knowledge Assistant | v0.8.0")
+    st.caption("Enterprise Knowledge Assistant | v0.9.1")
 
 
 # --------------------------------------------------
@@ -144,8 +207,14 @@ with tab_chat:
 
                     st.rerun()
 
-                except requests.RequestException as error:
-                    st.error(f"Unable to get an answer: {error}")
+                except (
+                    requests.RequestException,
+                    RuntimeError,
+                ) as error:
+                    display_api_error(
+                        "Question processing",
+                        error,
+                    )
 
 
 # --------------------------------------------------
@@ -158,6 +227,7 @@ with tab_documents:
     uploaded_file = st.file_uploader(
         "Choose a document",
         type=["pdf", "docx", "txt", "csv", "xlsx"],
+        max_upload_size=MAX_UPLOAD_SIZE_MB,
     )
 
     if st.button(
@@ -166,6 +236,13 @@ with tab_documents:
     ):
         if uploaded_file is None:
             st.warning("Please select a document first.")
+
+        elif uploaded_file.size > MAX_UPLOAD_SIZE_BYTES:
+            st.error(
+                f"File exceeds the {MAX_UPLOAD_SIZE_MB} MB limit. "
+                "Please choose a smaller document."
+            )
+
         else:
             with st.spinner("Uploading and indexing document..."):
                 try:
@@ -185,8 +262,11 @@ with tab_documents:
 
                     st.rerun()
 
-                except requests.RequestException as error:
-                    st.error(f"Upload failed: {error}")
+                except (
+                    requests.RequestException,
+                    RuntimeError,
+                ) as error:
+                    display_api_error("Upload", error)
 
     st.divider()
 
@@ -224,8 +304,14 @@ with tab_documents:
                             st.success(f"Deleted {file_name}")
                             st.rerun()
 
-                        except requests.RequestException as error:
-                            st.error(f"Deletion failed: {error}")
+                        except (
+                            requests.RequestException,
+                            RuntimeError,
+                        ) as error:
+                            display_api_error("Deletion", error)
 
-    except requests.RequestException as error:
-        st.error(f"Unable to retrieve documents: {error}")
+    except (
+        requests.RequestException,
+        RuntimeError,
+    ) as error:
+        display_api_error("Document listing", error)
