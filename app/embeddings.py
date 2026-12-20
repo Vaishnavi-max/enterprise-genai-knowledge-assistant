@@ -1,15 +1,19 @@
-
 from typing import Sequence
 
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
 
 
 class SentenceTransformerEmbeddings:
-    """Generate document and query embeddings locally."""
+    """
+    Generate document and query embeddings using FastEmbed (ONNX).
+
+    The class name is retained to preserve compatibility with the
+    existing RAG pipeline and vector store.
+    """
 
     def __init__(
         self,
-        model_name: str = "all-MiniLM-L6-v2",
+        model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
         batch_size: int = 16,
     ):
         if batch_size <= 0:
@@ -21,12 +25,13 @@ class SentenceTransformerEmbeddings:
 
     @property
     def model(self):
-        """Load the model only when embeddings are first requested."""
+        """Load the embedding model only when first required."""
+
         if self._model is None:
-            self._model = SentenceTransformer(
-                self.model_name,
-                device="cpu",
+            self._model = TextEmbedding(
+                model_name=self.model_name,
             )
+
         return self._model
 
     def _encode(self, texts: Sequence[str]) -> list[list[float]]:
@@ -42,12 +47,9 @@ class SentenceTransformerEmbeddings:
         if any(not text.strip() for text in texts):
             raise ValueError("Embedding input cannot contain empty text.")
 
-        vectors = self.model.encode(
+        vectors = self.model.embed(
             list(texts),
             batch_size=self.batch_size,
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-            show_progress_bar=False,
         )
 
         return [
@@ -57,10 +59,12 @@ class SentenceTransformerEmbeddings:
 
     def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         """Generate embeddings for document chunks."""
+
         return self._encode(texts)
 
     def embed_query(self, text: str) -> list[float]:
         """Generate an embedding for a search query."""
+
         if not isinstance(text, str) or not text.strip():
             raise ValueError("Query must be a non-empty string.")
 

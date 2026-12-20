@@ -1,41 +1,25 @@
-
 import numpy as np
 import pytest
 
 from app.embeddings import SentenceTransformerEmbeddings
 
 
-class FakeSentenceTransformer:
-    def __init__(self, model_name, device):
+class FakeTextEmbedding:
+    def __init__(self, model_name):
         self.model_name = model_name
-        self.device = device
 
-    def encode(
-        self,
-        texts,
-        batch_size,
-        normalize_embeddings,
-        convert_to_numpy,
-        show_progress_bar,
-    ):
-        assert self.device == "cpu"
-        assert normalize_embeddings is True
-
-        vectors = []
-
+    def embed(self, texts, batch_size):
         for text in texts:
             vector = np.array([len(text), 1.0], dtype=float)
             vector = vector / np.linalg.norm(vector)
-            vectors.append(vector)
-
-        return np.array(vectors)
+            yield vector
 
 
 @pytest.fixture
 def embedder(monkeypatch):
     monkeypatch.setattr(
-        "app.embeddings.SentenceTransformer",
-        FakeSentenceTransformer,
+        "app.embeddings.TextEmbedding",
+        FakeTextEmbedding,
     )
 
     return SentenceTransformerEmbeddings(batch_size=2)

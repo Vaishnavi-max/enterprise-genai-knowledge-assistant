@@ -1,4 +1,3 @@
-
 # Core application
 streamlit
 fastapi
@@ -21,8 +20,8 @@ openpyxl
 python-dotenv
 pydantic-settings
 
-# Embeddings
-sentence-transformers
+# Lightweight ONNX embeddings
+fastembed==0.10.0
 
 # Evaluation and observability
 ragas

@@ -33,6 +33,21 @@ from frontend.api_client import (
 MAX_UPLOAD_SIZE_MB = 10
 MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024
 
+
+def is_api_token_configured():
+    """Check local environment variables and Streamlit Cloud secrets."""
+
+    if os.getenv("API_ACCESS_TOKEN", "").strip():
+        return True
+
+    try:
+        return bool(
+            str(st.secrets.get("API_ACCESS_TOKEN", "")).strip()
+        )
+    except Exception:
+        return False
+
+
 # --------------------------------------------------
 # Page configuration
 # --------------------------------------------------
@@ -112,7 +127,7 @@ with st.sidebar:
     except requests.RequestException:
         st.error("API: Disconnected")
 
-    if os.getenv("API_ACCESS_TOKEN", "").strip():
+    if is_api_token_configured():
         st.success("API authentication: Configured")
     else:
         st.warning("API authentication: Not configured")
@@ -130,7 +145,7 @@ with st.sidebar:
         st.rerun()
 
     st.divider()
-    st.caption("Enterprise Knowledge Assistant | v0.9.1")
+    st.caption("Enterprise Knowledge Assistant | v0.9.2")
 
 
 # --------------------------------------------------

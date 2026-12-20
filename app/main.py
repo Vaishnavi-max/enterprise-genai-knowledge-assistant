@@ -76,7 +76,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Enterprise GenAI Knowledge Assistant",
     description="Document intelligence API powered by RAG.",
-    version="0.9.1",
+    version="0.9.2",
     lifespan=lifespan,
 )
 

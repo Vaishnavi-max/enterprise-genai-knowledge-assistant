@@ -1,6 +1,4 @@
-
-# Core application
-streamlit==1.68.0
+# Core API application
 fastapi==0.168.1
 uvicorn==0.58.0
 python-multipart==0.0.34
@@ -21,8 +19,8 @@ openpyxl==3.1.5
 python-dotenv==1.2.4
 pydantic-settings==2.16.4
 
-# Embeddings
-sentence-transformers==6.3.0
+# Lightweight ONNX embeddings
+fastembed==0.10.0
 
 # Vector database
 # Supabase PostgreSQL + pgvector accessed through its REST API.

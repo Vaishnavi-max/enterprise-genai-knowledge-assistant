@@ -1,4 +1,3 @@
-
 from dotenv import load_dotenv
 from dataclasses import dataclass, field
 from typing import Any
@@ -114,7 +113,7 @@ def create_rag_pipeline() -> RAGPipeline:
     embeddings = SentenceTransformerEmbeddings(
         model_name=os.getenv(
             "EMBEDDING_MODEL",
-            "all-MiniLM-L6-v2",
+            "sentence-transformers/all-MiniLM-L6-v2",
         )
     )
 

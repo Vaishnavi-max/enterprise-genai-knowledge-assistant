@@ -1,28 +1,46 @@
-
 import os
 
 import requests
+import streamlit as st
 
 
-API_BASE_URL = os.getenv(
+def _get_setting(name, default=""):
+    """Read configuration from environment variables or Streamlit secrets."""
+
+    value = os.getenv(name)
+
+    if value and value.strip():
+        return value.strip()
+
+    try:
+        value = st.secrets.get(name, default)
+    except Exception:
+        value = default
+
+    return str(value).strip()
+
+
+API_BASE_URL = _get_setting(
     "API_BASE_URL",
     "http://127.0.0.1:8000",
 ).rstrip("/")
 
-API_ACCESS_TOKEN = os.getenv("API_ACCESS_TOKEN", "").strip()
+API_ACCESS_TOKEN = _get_setting("API_ACCESS_TOKEN")
 
 
 def get_auth_headers():
     """Return authentication headers for protected API endpoints."""
 
-    if not API_ACCESS_TOKEN:
+    token = _get_setting("API_ACCESS_TOKEN")
+
+    if not token:
         raise RuntimeError(
             "API_ACCESS_TOKEN is not configured. "
-            "Please configure it in your environment."
+            "Please configure it in your environment or Streamlit secrets."
         )
 
     return {
-        "X-API-Key": API_ACCESS_TOKEN,
+        "X-API-Key": token,
     }
 
 
