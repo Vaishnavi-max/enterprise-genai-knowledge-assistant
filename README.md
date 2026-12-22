@@ -1,4 +1,3 @@
-
 # Enterprise GenAI Knowledge Assistant (EKA)
 
 An enterprise-oriented document intelligence application built with Python, Retrieval-Augmented Generation (RAG), semantic search, vector databases, and Large Language Models.
@@ -7,26 +6,38 @@ An enterprise-oriented document intelligence application built with Python, Retr
 [![Backend](https://img.shields.io/badge/Backend-FastAPI-green)]()
 [![Frontend](https://img.shields.io/badge/Frontend-Streamlit-red)]()
 [![Vector Database](https://img.shields.io/badge/Vector%20Database-Supabase%20%2B%20pgvector-green)]()
+[![Embeddings](https://img.shields.io/badge/Embeddings-FastEmbed-orange)]()
 [![Tests](https://img.shields.io/badge/Tests-100%20passed-brightgreen)]()
+[![Deployment](https://img.shields.io/badge/Deployment-Live-success)]()
+
+**Live Application:** [Enterprise GenAI Knowledge Assistant](https://enterprise-genai-knowledge-assistant-qy4nuwsknczxyrfxwobp5b.streamlit.app/)
+
+**Backend API:** [FastAPI Backend](https://enterprise-genai-knowledge-assistant.onrender.com)
+
+**API Documentation:** [Swagger UI](https://enterprise-genai-knowledge-assistant.onrender.com/docs)
+
+---
 
 ## Overview
 
 The Enterprise GenAI Knowledge Assistant (EKA) is a document intelligence application that allows users to upload documents, build a searchable knowledge base, and ask questions using natural language.
 
-The application extracts text from uploaded documents, divides the content into chunks, generates semantic embeddings locally, and stores them in a persistent Supabase PostgreSQL database using pgvector.
+The application extracts text from uploaded documents, divides the content into chunks, generates semantic embeddings locally using FastEmbed, and stores them in a persistent Supabase PostgreSQL database using pgvector.
 
 When a user asks a question, the RAG pipeline generates a query embedding, retrieves relevant document content through vector similarity search, and supplies the retrieved context to an LLM to generate a grounded answer with source references.
 
-The application consists of:
+The application is deployed using a cloud-based architecture consisting of:
 
 - **FastAPI:** Backend REST API and application services.
 - **Streamlit:** Interactive user interface.
-- **Sentence Transformers:** Local semantic embedding generation.
+- **FastEmbed:** Lightweight local semantic embedding generation using ONNX Runtime.
 - **Supabase PostgreSQL + pgvector:** Persistent vector storage and similarity search.
 - **Groq:** Primary LLM provider.
 - **Google Gemini:** Fallback LLM provider.
+- **Render:** Cloud hosting for the FastAPI backend.
+- **Streamlit Community Cloud:** Cloud hosting for the frontend.
 
-This project demonstrates practical GenAI engineering concepts, including document ingestion, embedding generation, vector retrieval, grounded generation, citation validation, provider fallback, API security, evaluation, and automated testing.
+This project demonstrates practical GenAI engineering concepts, including document ingestion, embedding generation, vector retrieval, grounded generation, citation validation, provider fallback, API security, evaluation, automated testing, and cloud deployment.
 
 ## Key Features
 
@@ -42,9 +53,10 @@ This project demonstrates practical GenAI engineering concepts, including docume
 
 ### Semantic Search and RAG
 
-- Local semantic embeddings using Sentence Transformers.
-- `all-MiniLM-L6-v2` embedding model.
+- Local semantic embeddings using FastEmbed.
+- `sentence-transformers/all-MiniLM-L6-v2` embedding model.
 - 384-dimensional embeddings.
+- ONNX Runtime-based embedding inference.
 - Persistent vector storage using Supabase PostgreSQL and pgvector.
 - Cosine similarity-based vector retrieval.
 - Metadata-filtered retrieval.
@@ -122,15 +134,16 @@ The assistant retrieves relevant document content and generates an answer with s
 
 | Component | Technology |
 |---|---|
-| Programming Language | Python 3.13 |
+| Programming Language | Python |
 | Backend | FastAPI |
 | Frontend | Streamlit |
 | API Server | Uvicorn |
 | Primary LLM | Groq |
-| Primary LLM Model | openai/gpt-oss-20b |
+| Primary LLM Model | `openai/gpt-oss-20b` |
 | Fallback LLM | Google Gemini |
-| Embedding Framework | Sentence Transformers |
-| Embedding Model | all-MiniLM-L6-v2 |
+| Embedding Framework | FastEmbed |
+| Embedding Runtime | ONNX Runtime |
+| Embedding Model | `sentence-transformers/all-MiniLM-L6-v2` |
 | Embedding Dimensions | 384 |
 | Vector Database | Supabase PostgreSQL |
 | Vector Extension | pgvector |
@@ -142,6 +155,8 @@ The assistant retrieves relevant document content and generates an answer with s
 | RAG Evaluation | RAGAS |
 | Observability Dependency | Langfuse |
 | Version Control | Git and GitHub |
+| Backend Hosting | Render |
+| Frontend Hosting | Streamlit Community Cloud |
 
 ## Architecture
 
@@ -151,36 +166,44 @@ The assistant retrieves relevant document content and generates an answer with s
                          User
                           |
                           v
-                  Streamlit Frontend
+                   Streamlit Frontend
                           |
-                   X-API-Key Header
-                          |
-                          v
-                    FastAPI Backend
+                    X-API-Key Header
                           |
                           v
-                     RAG Pipeline
-                          |
-                +---------+---------+
-                |                   |
-                v                   v
-          Embedding Model     LLM Provider Layer
-                |                   |
-                v             +-----+------+
-          Supabase REST       |            |
-                |             v            v
-                v           Groq         Gemini
-          PostgreSQL       Primary      Fallback
-           + pgvector
-                |                   |
-                +---------+---------+
+                     FastAPI Backend
                           |
                           v
-                 Citation Validation
+                      RAG Pipeline
                           |
-                          v
-                Grounded Answer
-                  with Sources
+                 +--------+--------+
+                 |                 |
+                 v                 v
+          FastEmbed Model    LLM Provider Layer
+          (ONNX Runtime)           |
+                 |            +----+----+
+                 |            |         |
+                 v            v         v
+          Query Embedding    Groq     Gemini
+                 |          Primary  Fallback
+                 v
+          Supabase REST API
+                 |
+                 v
+          PostgreSQL + pgvector
+                 |
+                 v
+          Vector Similarity Search
+                 |
+                 v
+          Retrieved Context
+                 |
+                 v
+          Citation Validation
+                 |
+                 v
+          Grounded Answer
+             with Sources
 ```
 
 ### Document ingestion and indexing
@@ -189,62 +212,62 @@ The assistant retrieves relevant document content and generates an answer with s
              Document Upload
                     |
                     v
-              File Validation
+               File Validation
                     |
                     v
-              Text Extraction
+               Text Extraction
                     |
                     v
-             Metadata Generation
+              Metadata Generation
                     |
                     v
-               Text Chunking
+                Text Chunking
                     |
                     v
-             Embedding Generation
+              Embedding Generation
                     |
                     v
-             Supabase REST API
+              Supabase REST API
                     |
                     v
-          PostgreSQL + pgvector
+           PostgreSQL + pgvector
                     |
                     v
-             Persistent Storage
+              Persistent Storage
 ```
 
 ### Question answering
 
 ```text
-                User Question
+                 User Question
                       |
                       v
-                Query Embedding
+                 Query Embedding
                       |
                       v
-              Supabase RPC Request
+               Supabase RPC Request
                       |
                       v
-              Vector Similarity Search
+               Vector Similarity Search
                       |
                       v
-             Relevant Context Retrieval
+              Relevant Context Retrieval
                       |
                       v
-             Context Construction
+              Context Construction
                       |
                       v
-               LLM Answer Generation
+                LLM Answer Generation
                       |
                       v
-               Citation Normalization
+                Citation Normalization
                       |
                       v
-                Citation Validation
+                 Citation Validation
                       |
                       v
-              Grounded Answer
-                with Sources
+               Grounded Answer
+                 with Sources
 ```
 
 ### Database architecture
@@ -337,12 +360,11 @@ The API key is configured through the `API_ACCESS_TOKEN` environment variable.
 
 The health endpoint remains publicly accessible.
 
-### API documentation
+### Live API documentation
 
-When the backend is running:
-
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- ReDoc: `http://127.0.0.1:8000/redoc`
+- [Swagger UI](https://enterprise-genai-knowledge-assistant.onrender.com/docs)
+- [ReDoc](https://enterprise-genai-knowledge-assistant.onrender.com/redoc)
+- [Health Check](https://enterprise-genai-knowledge-assistant.onrender.com/health)
 
 ### Supported document formats
 
@@ -396,6 +418,7 @@ enterprise-knowledge-assistant/
 ├── pytest.ini
 ├── requirements.txt
 ├── requirements-deploy.txt
+├── render.yaml
 └── README.md
 ```
 
@@ -489,7 +512,7 @@ GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.8-flash
 
 # Embeddings
-EMBEDDING_MODEL=all-MiniLM-L6-v2
+EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
 
 # Supabase vector database
 SUPABASE_URL=https://your-project-id.supabase.co
@@ -572,7 +595,7 @@ Run the complete test suite:
 python -m pytest -v
 ```
 
-Latest verified result:
+Latest recorded test result:
 
 ```text
 100 passed, 1 warning
@@ -593,39 +616,57 @@ Test coverage includes:
 - FastAPI endpoints.
 - Frontend behavior.
 
-## Deployment Readiness
+## Deployment
 
-The application includes several deployment-oriented capabilities:
+The application is deployed using a free-tier cloud architecture.
 
-- Environment-based API URL configuration.
-- Environment-based model and database configuration.
-- Persistent Supabase PostgreSQL vector storage.
-- FastAPI application lifespan management.
-- Public application health endpoint.
-- API key authentication for protected endpoints.
-- API request validation and error handling.
-- Git protection for secrets and generated files.
-- Separate backend and frontend applications.
+### Live deployment links
 
-### Planned hosting architecture
+| Component | Hosting Platform | Status |
+|---|---|---|
+| Streamlit Frontend | Streamlit Community Cloud | Deployed |
+| FastAPI Backend | Render Free | Deployed |
+| PostgreSQL + pgvector | Supabase Free | Configured |
+| LLM Inference | Groq / Google Gemini APIs | Configured |
+| Embedding Generation | FastEmbed with ONNX Runtime | Configured |
 
-The intended zero-monthly-cost MVP deployment architecture is:
+**Live application:** [Open EKA](https://enterprise-genai-knowledge-assistant-qy4nuwsknczxyrfxwobp5b.streamlit.app/)
 
-| Component | Planned Hosting |
-|---|---|
-| Streamlit Frontend | Streamlit Community Cloud |
-| FastAPI Backend | Render Free |
-| PostgreSQL + pgvector | Supabase Free |
-| LLM Inference | Free-tier provider APIs |
-| Embedding Generation | Local CPU inference |
+**Backend API:** [Open API](https://enterprise-genai-knowledge-assistant.onrender.com)
 
-Cloud deployment is not yet verified.
+**Swagger documentation:** [Explore API endpoints](https://enterprise-genai-knowledge-assistant.onrender.com/docs)
 
-Free-tier hosting has resource limits, sleeping behavior, quotas, and possible service restrictions. The embedding model's memory consumption must be validated against the selected backend hosting tier before deployment.
+### Deployment configuration
 
-The application is currently developed and tested locally without Docker.
+The backend is hosted on Render using:
 
-Docker-based deployment is not currently included.
+```bash
+pip install -r requirements-deploy.txt
+```
+
+Start command:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port $PORT
+```
+
+The frontend is hosted on Streamlit Community Cloud and communicates with the backend through the configured API URL and API access token.
+
+Sensitive credentials are configured through hosting-platform environment variables and Streamlit secrets rather than committed to the repository.
+
+### Deployment considerations
+
+The deployment uses free-tier hosting, which has resource and usage limitations.
+
+- Render Free services may sleep after periods of inactivity.
+- Initial requests may experience cold-start delays.
+- Memory and CPU resources are limited.
+- External LLM APIs are subject to provider quotas and availability.
+- Supabase Free has database storage and usage limits.
+
+The application is deployed as a portfolio-oriented MVP and is not intended to represent a production-certified enterprise system.
+
+The application currently does not use Docker.
 
 ## Development Roadmap
 
@@ -641,7 +682,8 @@ Docker-based deployment is not currently included.
 | v0.8.0 | Deployment readiness foundations | Complete |
 | v0.9.0 | Documentation and portfolio polish | Complete |
 | v0.9.1 | Supabase migration and API authentication | Complete |
-| v1.0.0 | Cloud-deployed MVP and final portfolio release | Planned |
+| v0.9.2 | FastEmbed migration and cloud deployment preparation | Complete |
+| v1.0.0 | Cloud-deployed MVP | Deployed |
 
 ## Current Limitations and Future Improvements
 
@@ -654,11 +696,11 @@ Known limitations and potential improvements include:
 - Per-user and tenant-level document isolation is not implemented.
 - API rate limiting requires further implementation.
 - Advanced document-level access permissions are not implemented.
-- Stronger security guardrails can be added.
+- Stronger security and prompt-injection guardrails can be added.
 - Retrieval and evaluation datasets can be expanded.
 - Retrieval-specific quality metrics can be introduced.
 - Observability and tracing require further integration and verification.
-- Cloud deployment and production resource testing remain pending.
+- Embedding retrieval compatibility and retrieval quality should be validated against existing stored vectors.
 - Production scalability and operational monitoring require further work.
 
 ## Development Approach
@@ -676,19 +718,19 @@ Each milestone follows this workflow:
 
 ## Project Status
 
-**Status:** Active Development
+**Status:** Deployed MVP – Active Development
 
-**Latest release:** v0.9.1
+**Latest release tag:** v0.9.2
 
-**Current milestone:** Cloud deployment preparation.
+**Current milestone:** Cloud-deployed MVP.
 
-**Latest verified test result:** 100 passed, 1 warning.
+**Latest recorded automated test result:** 100 passed, 1 warning.
 
 The application has been tested locally with Supabase-backed document ingestion, vector retrieval, question answering, citation references, API authentication, and document deletion.
 
-Cloud deployment remains pending.
+The frontend and backend are now deployed using Streamlit Community Cloud and Render, with Supabase providing persistent vector storage.
 
-The project demonstrates practical engineering skills in Python, GenAI application development, semantic search, RAG architecture, vector databases, API development, frontend integration, evaluation, testing, and deployment preparation.
+The project demonstrates practical engineering skills in Python, GenAI application development, semantic search, RAG architecture, vector databases, API development, frontend integration, evaluation, testing, and cloud deployment.
 
 ## Author
 
